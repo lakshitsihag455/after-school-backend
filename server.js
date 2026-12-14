@@ -37,6 +37,12 @@ app.use('/images', (req, res) => {
   res.status(404).json({ error: `Image not found: ${req.path}` });
 });
 
+// A MongoDB id is written as 24 hexadecimal characters.
+function isValidId(id) {
+  return typeof id === 'string' && /^[0-9a-f]{24}$/i.test(id);
+}
+
+// Returns all the lessons.
 app.get('/lessons', (req, res, next) => {
   req.app.locals.db
     .collection('lesson')
@@ -46,31 +52,74 @@ app.get('/lessons', (req, res, next) => {
     .catch(next);
 });
 
+// Saves a new order. lessonIDs and spaces are matching lists:
+// spaces[0] is how many spaces were bought for lessonIDs[0], and so on.
 app.post('/orders', (req, res, next) => {
   const { name, phone, lessonIDs, spaces } = req.body;
 
+  if (typeof name !== 'string' || !/^[A-Za-z]+( [A-Za-z]+)*$/.test(name)) {
+    return res.status(400).json({ error: 'Name must contain letters only.' });
+  }
+
+  if (typeof phone !== 'string' || !/^[0-9]+$/.test(phone)) {
+    return res.status(400).json({ error: 'Phone must contain numbers only.' });
+  }
+
   if (
-    typeof name !== 'string' ||
-    typeof phone !== 'string' ||
     !Array.isArray(lessonIDs) ||
-    !Array.isArray(spaces)
+    !Array.isArray(spaces) ||
+    lessonIDs.length === 0 ||
+    lessonIDs.length !== spaces.length
   ) {
     return res.status(400).json({
-      error: 'Order must include name, phone, lessonIDs, and spaces.',
+      error: 'lessonIDs and spaces must be lists of the same length.',
     });
   }
 
-  const order = { name, phone, lessonIDs, spaces, createdAt: new Date() };
+  if (!lessonIDs.every(isValidId) || new Set(lessonIDs).size !== lessonIDs.length) {
+    return res.status(400).json({ error: 'Each lesson ID must be valid and listed once.' });
+  }
 
+  if (!spaces.every((space) => Number.isInteger(space) && space > 0)) {
+    return res.status(400).json({ error: 'Each number of spaces must be 1 or more.' });
+  }
+
+  const order = {
+    name,
+    phone,
+    lessonIDs: lessonIDs.map((id) => new ObjectId(id)),
+    spaces,
+    createdAt: new Date(),
+  };
+
+  // Check that every lesson exists and has enough spaces before saving.
   req.app.locals.db
-    .collection('order')
-    .insertOne(order)
-    .then((result) => res.status(201).json({ insertedId: result.insertedId }))
+    .collection('lesson')
+    .find({ _id: { $in: order.lessonIDs } })
+    .toArray()
+    .then((lessons) => {
+      const allAvailable = order.lessonIDs.every((id, index) => {
+        const lesson = lessons.find((item) => item._id.equals(id));
+        return lesson && lesson.space >= spaces[index];
+      });
+
+      if (!allAvailable) {
+        return res.status(409).json({
+          error: 'A lesson in this order does not have enough spaces left.',
+        });
+      }
+
+      return req.app.locals.db
+        .collection('order')
+        .insertOne(order)
+        .then((result) => res.status(201).json({ insertedId: result.insertedId }));
+    })
     .catch(next);
 });
 
+// Updates any attribute of one lesson, e.g. { "space": 3 } or { "price": 50 }.
 app.put('/lessons/:id', (req, res, next) => {
-  if (!ObjectId.isValid(req.params.id)) {
+  if (!isValidId(req.params.id)) {
     return res.status(400).json({ error: 'Invalid lesson ID.' });
   }
 
@@ -89,6 +138,14 @@ app.put('/lessons/:id', (req, res, next) => {
     return res.status(400).json({
       error: 'Update field names cannot contain dot or dollar characters.',
     });
+  }
+
+  const hasBadNumber = ['price', 'space'].some(
+    (field) => field in updates && !(Number.isFinite(updates[field]) && updates[field] >= 0),
+  );
+
+  if (hasBadNumber) {
+    return res.status(400).json({ error: 'Price and space must be numbers of 0 or more.' });
   }
 
   req.app.locals.db
