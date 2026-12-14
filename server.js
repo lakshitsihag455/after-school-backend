@@ -214,6 +214,35 @@ app.put('/lessons/:id', (req, res, next) => {
     .catch(next);
 });
 
+// Returns how many spaces have been bought for one lesson, across all orders.
+app.get('/enrolment/:lessonid', (req, res, next) => {
+  if (!isValidId(req.params.lessonid)) {
+    return res.status(400).json({ error: 'Invalid lesson ID.' });
+  }
+
+  const lessonId = new ObjectId(req.params.lessonid);
+  const db = req.app.locals.db;
+
+  Promise.all([
+    db.collection('lesson').findOne({ _id: lessonId }),
+    db.collection('order').find({ lessonIDs: lessonId }).toArray(),
+  ])
+    .then(([lesson, orders]) => {
+      if (!lesson) {
+        return res.status(404).json({ error: 'Lesson not found.' });
+      }
+
+      const enrolment = orders.reduce((total, order) => {
+        const index = order.lessonIDs.findIndex((id) => id.equals(lessonId));
+        return total + order.spaces[index];
+      }, 0);
+
+      res.json({ lessonID: lessonId, topic: lesson.topic, enrolment });
+    })
+    .catch(next);
+});
+
+// Error handler: any error passed to next(error) ends up here.
 app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) {
