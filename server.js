@@ -54,7 +54,7 @@ app.get('/images/:file', (req, res, next) => {
 
 app.get('/lessons', (req, res, next) => {
   req.app.locals.db
-    .collection('lessons')
+    .collection('lesson')
     .find({})
     .toArray()
     .then((lessons) => res.json(lessons))
@@ -78,7 +78,7 @@ app.post('/orders', (req, res, next) => {
   const order = { name, phone, lessonIDs, spaces, createdAt: new Date() };
 
   req.app.locals.db
-    .collection('orders')
+    .collection('order')
     .insertOne(order)
     .then((result) => res.status(201).json({ insertedId: result.insertedId }))
     .catch(next);
@@ -107,7 +107,7 @@ app.put('/lessons/:id', (req, res, next) => {
   }
 
   req.app.locals.db
-    .collection('lessons')
+    .collection('lesson')
     .updateOne({ _id: new ObjectId(req.params.id) }, { $set: updates })
     .then((result) => {
       if (result.matchedCount === 0) {
