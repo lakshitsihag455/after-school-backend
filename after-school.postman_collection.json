@@ -1,0 +1,408 @@
+{
+  "info": {
+    "name": "CST3144 After School Lessons",
+    "description": "Run \"GET all lessons\" and \"GET all teachers\" first: they save the ids that the other requests use.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "GET all lessons",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/lessons",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lessons"
+          ]
+        },
+        "description": "Returns all the lessons as JSON and saves two lesson ids for later requests."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "const lessons = pm.response.json();",
+              "pm.collectionVariables.set('lessonId', lessons[0]._id);",
+              "pm.collectionVariables.set('secondLessonId', lessons[1]._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST new order",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "description": "Saves an order to the order collection: 2 spaces in the first lesson and 1 in the second.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jane Smith\",\n  \"phone\": \"07123456789\",\n  \"lessonIDs\": [\"{{lessonId}}\", \"{{secondLessonId}}\"],\n  \"spaces\": [2, 1]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT update lesson spaces",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lessons/{{lessonId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lessons",
+            "{{lessonId}}"
+          ]
+        },
+        "description": "Sets the available spaces to any number.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"space\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "PUT update other attributes",
+      "request": {
+        "method": "PUT",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/lessons/{{lessonId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "lessons",
+            "{{lessonId}}"
+          ]
+        },
+        "description": "The same route can change any attribute of a lesson.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"price\": 110,\n  \"location\": \"Hendon\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET search",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/search?q=a",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "search"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "a"
+            }
+          ]
+        },
+        "description": "Finds \"a\" in topic, location, price or space."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET all teachers",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/teachers",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "teachers"
+          ]
+        },
+        "description": "Returns all the teachers and saves one teacher id."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+              "pm.collectionVariables.set('teacherId', pm.response.json()[0]._id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET lessons by teacher",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/teachers/{{teacherId}}/lessons",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "teachers",
+            "{{teacherId}}",
+            "lessons"
+          ]
+        },
+        "description": "Returns the lessons taught by one teacher."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET enrolment for a lesson",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/enrolment/{{lessonId}}",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "enrolment",
+            "{{lessonId}}"
+          ]
+        },
+        "description": "Returns the number of spaces already bought for one lesson."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET lesson image",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/images/maths.svg",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "images",
+            "maths.svg"
+          ]
+        },
+        "description": "The static file middleware returns the image."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "GET missing image (404)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/images/missing.png",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "images",
+            "missing.png"
+          ]
+        },
+        "description": "Returns an error message because the file does not exist."
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 404', () => pm.response.to.have.status(404));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "POST invalid order (400)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/orders",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "orders"
+          ]
+        },
+        "description": "Refused because the name contains numbers.",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Jane123\",\n  \"phone\": \"07123456789\",\n  \"lessonIDs\": [\"{{lessonId}}\"],\n  \"spaces\": [1]\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Status is 400', () => pm.response.to.have.status(400));"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000"
+    },
+    {
+      "key": "lessonId",
+      "value": ""
+    },
+    {
+      "key": "secondLessonId",
+      "value": ""
+    },
+    {
+      "key": "teacherId",
+      "value": ""
+    }
+  ]
+}
