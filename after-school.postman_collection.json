@@ -390,7 +390,7 @@
   "variable": [
     {
       "key": "baseUrl",
-      "value": "http://localhost:3000"
+      "value": "https://m01009788-after-school.onrender.com"
     },
     {
       "key": "lessonId",
