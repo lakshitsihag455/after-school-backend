@@ -1,5 +1,4 @@
 const express = require('express');
-const fs = require('node:fs');
 const path = require('node:path');
 const { MongoClient, ObjectId } = require('mongodb');
 
@@ -9,12 +8,14 @@ const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DATABASE || 'after_school';
 const imagesDirectory = path.resolve(__dirname, 'images');
 
+// Logger middleware: prints every request to the server console.
 app.use((req, res, next) => {
   const requestTime = new Date().toISOString();
   console.log(`${requestTime} ${req.method} ${req.originalUrl}`);
   next();
 });
 
+// CORS middleware: lets the front-end on GitHub Pages call this server.
 app.use((req, res, next) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
@@ -29,27 +30,11 @@ app.use((req, res, next) => {
 
 app.use(express.json());
 
-app.get('/images/:file', (req, res, next) => {
-  const fileName = req.params.file;
-
-  if (path.basename(fileName) !== fileName) {
-    return res.status(400).json({ error: 'Invalid image filename.' });
-  }
-
-  const imagePath = path.resolve(imagesDirectory, fileName);
-
-  fs.promises
-    .readFile(imagePath)
-    .then((image) => {
-      res.type(fileName).send(image);
-    })
-    .catch((error) => {
-      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') {
-        return res.status(404).json({ error: 'Image not found.' });
-      }
-
-      next(error);
-    });
+// Static file middleware: sends the image if it exists in the images folder.
+// If it does not exist, express.static calls next() and the 404 handler runs.
+app.use('/images', express.static(imagesDirectory));
+app.use('/images', (req, res) => {
+  res.status(404).json({ error: `Image not found: ${req.path}` });
 });
 
 app.get('/lessons', (req, res, next) => {
