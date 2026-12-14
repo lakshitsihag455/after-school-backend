@@ -52,6 +52,26 @@ app.get('/lessons', (req, res, next) => {
     .catch(next);
 });
 
+// Search: /search?q=a returns lessons with "a" in topic, location, price or space.
+app.get('/search', (req, res, next) => {
+  const searchTerm = String(req.query.q || '').trim();
+
+  // Put a backslash before special characters so they are treated as plain text.
+  const pattern = searchTerm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+  // Price and space are numbers, so $toString converts them to text first.
+  const fieldMatches = ['$topic', '$location', '$price', '$space'].map((field) => ({
+    $regexMatch: { input: { $toString: field }, regex: pattern, options: 'i' },
+  }));
+
+  req.app.locals.db
+    .collection('lesson')
+    .find({ $expr: { $or: fieldMatches } })
+    .toArray()
+    .then((lessons) => res.json(lessons))
+    .catch(next);
+});
+
 // Saves a new order. lessonIDs and spaces are matching lists:
 // spaces[0] is how many spaces were bought for lessonIDs[0], and so on.
 app.post('/orders', (req, res, next) => {
