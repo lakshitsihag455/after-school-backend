@@ -1,5 +1,5 @@
 // Fills MongoDB Atlas with the starting data. Run with: npm run seed
-// WARNING: this empties the lesson and order collections first.
+// WARNING: this empties the lesson, order and teacher collections first.
 const { MongoClient } = require('mongodb');
 
 const lessons = [
@@ -17,6 +17,15 @@ const lessons = [
   { topic: 'Cooking', location: 'Brent Cross', price: 75, space: 5, image: 'cooking.svg' },
 ];
 
+// topics is only used here, to look up the ids of the lessons each teacher teaches.
+const teachers = [
+  { firstName: 'Amelia', lastName: 'Clarke', topics: ['Maths', 'Coding', 'Chess'] },
+  { firstName: 'Daniel', lastName: 'Okafor', topics: ['English', 'Drama'] },
+  { firstName: 'Priya', lastName: 'Shah', topics: ['Science', 'Cooking'] },
+  { firstName: 'Lucas', lastName: 'Meyer', topics: ['Art', 'Music'] },
+  { firstName: 'Sofia', lastName: 'Rossi', topics: ['Football', 'Swimming', 'Dance'] },
+];
+
 async function seed() {
   if (!process.env.MONGODB_URI) {
     throw new Error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
@@ -30,9 +39,22 @@ async function seed() {
 
     await db.collection('lesson').deleteMany({});
     await db.collection('order').deleteMany({});
+    await db.collection('teacher').deleteMany({});
 
     await db.collection('lesson').insertMany(lessons);
     console.log(`Inserted ${lessons.length} lessons.`);
+
+    // insertMany has now added an _id to each lesson, so teachers can refer to them.
+    const teacherDocuments = teachers.map(({ firstName, lastName, topics }) => ({
+      firstName,
+      lastName,
+      lessonIDs: lessons
+        .filter((lesson) => topics.includes(lesson.topic))
+        .map((lesson) => lesson._id),
+    }));
+
+    await db.collection('teacher').insertMany(teacherDocuments);
+    console.log(`Inserted ${teacherDocuments.length} teachers.`);
   } finally {
     await client.close();
   }

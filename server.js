@@ -72,6 +72,39 @@ app.get('/search', (req, res, next) => {
     .catch(next);
 });
 
+// Returns all the teachers.
+app.get('/teachers', (req, res, next) => {
+  req.app.locals.db
+    .collection('teacher')
+    .find({})
+    .toArray()
+    .then((teachers) => res.json(teachers))
+    .catch(next);
+});
+
+// Returns the lessons taught by one teacher.
+app.get('/teachers/:id/lessons', (req, res, next) => {
+  if (!isValidId(req.params.id)) {
+    return res.status(400).json({ error: 'Invalid teacher ID.' });
+  }
+
+  req.app.locals.db
+    .collection('teacher')
+    .findOne({ _id: new ObjectId(req.params.id) })
+    .then((teacher) => {
+      if (!teacher) {
+        return res.status(404).json({ error: 'Teacher not found.' });
+      }
+
+      return req.app.locals.db
+        .collection('lesson')
+        .find({ _id: { $in: teacher.lessonIDs } })
+        .toArray()
+        .then((lessons) => res.json(lessons));
+    })
+    .catch(next);
+});
+
 // Saves a new order. lessonIDs and spaces are matching lists:
 // spaces[0] is how many spaces were bought for lessonIDs[0], and so on.
 app.post('/orders', (req, res, next) => {
