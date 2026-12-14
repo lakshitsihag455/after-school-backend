@@ -5,10 +5,9 @@ const { MongoClient, ObjectId } = require('mongodb');
 
 const app = express();
 const port = Number(process.env.PORT) || 3000;
-const mongoUri = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017';
+const mongoUri = process.env.MONGODB_URI;
 const databaseName = process.env.MONGODB_DATABASE || 'after_school';
 const imagesDirectory = path.resolve(__dirname, 'images');
-const frontendDirectory = path.resolve(__dirname, '../after school frontend');
 
 app.use((req, res, next) => {
   const requestTime = new Date().toISOString();
@@ -29,7 +28,6 @@ app.use((req, res, next) => {
 });
 
 app.use(express.json());
-app.use(express.static(frontendDirectory));
 
 app.get('/images/:file', (req, res, next) => {
   const fileName = req.params.file;
@@ -54,9 +52,7 @@ app.get('/images/:file', (req, res, next) => {
     });
 });
 
-const api = express.Router();
-
-api.get('/lessons', (req, res, next) => {
+app.get('/lessons', (req, res, next) => {
   req.app.locals.db
     .collection('lessons')
     .find({})
@@ -65,7 +61,7 @@ api.get('/lessons', (req, res, next) => {
     .catch(next);
 });
 
-api.post('/orders', (req, res, next) => {
+app.post('/orders', (req, res, next) => {
   const { name, phone, lessonIDs, spaces } = req.body;
 
   if (
@@ -88,7 +84,7 @@ api.post('/orders', (req, res, next) => {
     .catch(next);
 });
 
-api.put('/lessons/:id', (req, res, next) => {
+app.put('/lessons/:id', (req, res, next) => {
   if (!ObjectId.isValid(req.params.id)) {
     return res.status(400).json({ error: 'Invalid lesson ID.' });
   }
@@ -123,9 +119,6 @@ api.put('/lessons/:id', (req, res, next) => {
     .catch(next);
 });
 
-app.use('/api', api);
-app.use(api);
-
 app.use((error, req, res, next) => {
   console.error(error);
   if (res.headersSent) {
@@ -137,6 +130,11 @@ app.use((error, req, res, next) => {
     error: status === 500 ? 'Internal server error.' : error.message,
   });
 });
+
+if (!mongoUri) {
+  console.error('MONGODB_URI is not set. Copy .env.example to .env and fill it in.');
+  process.exit(1);
+}
 
 const client = new MongoClient(mongoUri);
 
